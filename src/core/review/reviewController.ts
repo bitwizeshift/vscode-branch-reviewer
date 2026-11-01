@@ -43,6 +43,7 @@ const firstLine = (text: string) => text.split('\n').find(line => line.trim().le
 export class ReviewController {
 	private current: Review | undefined;
 	private operation: Operation | undefined;
+	private question: object | undefined;
 	private epoch = 0;
 	private readonly listeners = new Set<() => void>();
 
@@ -105,7 +106,7 @@ export class ReviewController {
 			if (pending.length === 0) {
 				throw new ReviewError(`'${head}' has no commits beyond '${base}'.`);
 			}
-			const stashes = await this.ensureClean('start the review', []);
+			const stashes = await this.ensureClean(op, 'start the review', []);
 			logger.info(`Starting review of ${pending.length} commit(s) on '${head}' onto '${base}'.`);
 			const review: Review = { base, head, baseSha, approved: [], pending, phase: 'active', stashes };
 			try {
@@ -130,7 +131,7 @@ export class ReviewController {
 				git.message('HEAD').then(text => git.normalizeMessage(text)),
 				git.isSigned('HEAD'),
 			]);
-			const stashes = await this.ensureClean('approve the commit', review.stashes);
+			const stashes = await this.ensureClean(op, 'approve the commit', review.stashes);
 			const prepared = { ...review, stashes };
 			const reworded = draft !== original;
 			if (reworded || !signed) {
@@ -177,7 +178,7 @@ export class ReviewController {
 	resume(): Promise<void> {
 		return this.run('Resuming review', async op => {
 			const review = this.require('paused');
-			const stashes = await this.ensureClean('resume the review', review.stashes);
+			const stashes = await this.ensureClean(op, 'resume the review', review.stashes);
 			await this.replay(op, { ...review, stashes }, { kind: 'resume' });
 		});
 	}
@@ -185,7 +186,7 @@ export class ReviewController {
 	quit(): Promise<void> {
 		return this.run('Quitting review', async op => {
 			const review = this.require('active', 'rejecting', 'paused');
-			const stashes = await this.ensureClean('quit the review', review.stashes);
+			const stashes = await this.ensureClean(op, 'quit the review', review.stashes);
 			await this.replay(op, { ...review, stashes }, { kind: 'quit' });
 		});
 	}
@@ -368,7 +369,7 @@ export class ReviewController {
 	 * offers to stash tracked changes. The stash is kept for the whole
 	 * review, like `--autostash`, because each pass checks out new commits.
 	 */
-	private async ensureClean(action: string, stashes: readonly string[]): Promise<readonly string[]> {
+	private async ensureClean(op: Operation, action: string, stashes: readonly string[]): Promise<readonly string[]> {
 		const { git, prompt, logger } = this.deps;
 		const status = await git.workingTree();
 		if (status.unmerged.length > 0) {
@@ -378,13 +379,36 @@ export class ReviewController {
 			return stashes;
 		}
 		logger.warn(`Uncommitted changes present before trying to ${action}.`);
-		if (await prompt.chooseDirtyAction(action) === 'cancel') {
+		if (await this.ask(op, () => prompt.chooseDirtyAction(action)) === 'cancel') {
 			logger.info(`Cancelled: ${action}.`);
 			throw new Cancelled();
 		}
 		const sha = await git.stash();
 		logger.info(`Autostashed uncommitted changes as ${short(sha)}.`);
 		return [...stashes, sha];
+	}
+
+	/**
+	 * Waits for the user without holding the operation. A notification can
+	 * be hidden and never answered, which would otherwise keep every action
+	 * disabled for good. The operation picks up again only if nothing else
+	 * happened in the meantime; a stale answer is dropped.
+	 */
+	private async ask<T>(op: Operation, question: () => Promise<T>): Promise<T> {
+		const token = {};
+		const review = this.current;
+		this.question = token;
+		this.end(op);
+		const answer = await question();
+		if (this.question !== token || this.operation || this.current !== review || op.epoch !== this.epoch) {
+			this.deps.logger.info(`Ignored a late answer for: ${op.label.toLowerCase()}.`);
+			throw new Cancelled();
+		}
+		this.question = undefined;
+		this.operation = op;
+		this.deps.progress.busy(op.label);
+		this.emit();
+		return answer;
 	}
 
 	private async restoreStashes(stashes: readonly string[]): Promise<void> {

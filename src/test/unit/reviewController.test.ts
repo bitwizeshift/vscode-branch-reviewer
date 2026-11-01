@@ -8,6 +8,7 @@ import { SilentLogger } from './fakes';
 const one = { sha: 'c1', subject: 'One' };
 const two = { sha: 'c2', subject: 'Two' };
 const dirty = { ...clean, unstaged: ['file.ts'] };
+const settle = () => new Promise(resolve => setImmediate(resolve));
 
 function fixture(stored?: Review) {
 	const git = new MockGit();
@@ -270,6 +271,61 @@ describe('ReviewController.quit', () => {
 		git.stashRestores = false;
 		await controller.quit();
 		assert.match(prompt.messages.join(), /did not apply cleanly/);
+		assert.equal(controller.review, undefined);
+	});
+});
+
+describe('ReviewController dirty-tree questions', () => {
+	async function asking() {
+		const f = await reviewing(review({ phase: 'paused' }));
+		f.prompt.held = true;
+		f.git.treeQueue = [dirty, dirty];
+		f.git.continueQueue = ['finished'];
+		f.git.commitQueue = [[two]];
+		return f;
+	}
+
+	test('keep actions available while unanswered', async () => {
+		const { git, prompt, progress, controller } = await asking();
+		const resuming = controller.resume();
+		await settle();
+		assert.equal(controller.activity, undefined);
+		assert.equal(progress.resting, 'Editing history');
+
+		prompt.answer('autostash');
+		await resuming;
+		assert.deepEqual(git.calls.slice(0, 2), ['stash', 'continue']);
+		assert.equal(controller.review?.phase, 'active');
+	});
+
+	test('act only on the latest of repeated attempts', async () => {
+		const { git, prompt, controller } = await asking();
+		const first = controller.resume();
+		await settle();
+		const second = controller.resume();
+		await settle();
+		assert.deepEqual(prompt.asked, ['resume the review', 'resume the review']);
+
+		prompt.answer('autostash');
+		await first;
+		assert.deepEqual(git.calls, []);
+
+		prompt.answer('autostash');
+		await second;
+		assert.deepEqual(git.calls.filter(call => call === 'stash'), ['stash']);
+		assert.equal(controller.review?.phase, 'active');
+	});
+
+	test('drop an answer that arrives after the review moved on', async () => {
+		const { git, prompt, controller } = await asking();
+		const resuming = controller.resume();
+		await settle();
+		await controller.abort();
+		git.calls.length = 0;
+
+		prompt.answer('autostash');
+		await resuming;
+		assert.deepEqual(git.calls, []);
 		assert.equal(controller.review, undefined);
 	});
 });

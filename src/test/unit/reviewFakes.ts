@@ -140,9 +140,18 @@ export class MockPrompt implements Prompt {
 	warn(message: string) { this.messages.push(`warn: ${message}`); }
 	error(message: string) { this.messages.push(`error: ${message}`); }
 
+	/** Leaves questions unanswered until `answer` is called, like a hidden toast. */
+	held = false;
+	private readonly waiting: ((choice: DirtyChoice) => void)[] = [];
+
 	async chooseDirtyAction(action: string) {
 		this.asked.push(action);
-		return this.choice;
+		return this.held ? new Promise<DirtyChoice>(resolve => this.waiting.push(resolve)) : this.choice;
+	}
+
+	/** Answers the oldest unanswered question. */
+	answer(choice: DirtyChoice) {
+		this.waiting.shift()?.(choice);
 	}
 }
 
