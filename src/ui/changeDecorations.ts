@@ -3,11 +3,14 @@ import { CommitChanges } from '../core/files/commitChanges';
 import { ChangeKind } from '../core/git/types';
 import { relativePath, REVIEW_QUERY } from './repositoryPaths';
 
+// Git's colors rather than contributed ones: VS Code does not define CSS
+// variables for colors contributed after the theme was applied, which left
+// labels uncolored.
 const STYLES: Readonly<Record<ChangeKind, { badge: string; tooltip: string; color: string }>> = {
-	added: { badge: 'A', tooltip: 'Added in this commit', color: 'branchReviewer.addedForeground' },
-	modified: { badge: 'M', tooltip: 'Modified in this commit', color: 'branchReviewer.modifiedForeground' },
-	deleted: { badge: 'D', tooltip: 'Deleted in this commit', color: 'branchReviewer.deletedForeground' },
-	renamed: { badge: 'R', tooltip: 'Renamed in this commit', color: 'branchReviewer.renamedForeground' },
+	added: { badge: 'A', tooltip: 'Added in this commit', color: 'gitDecoration.addedResourceForeground' },
+	modified: { badge: 'M', tooltip: 'Modified in this commit', color: 'gitDecoration.modifiedResourceForeground' },
+	deleted: { badge: 'D', tooltip: 'Deleted in this commit', color: 'gitDecoration.deletedResourceForeground' },
+	renamed: { badge: 'R', tooltip: 'Renamed in this commit', color: 'gitDecoration.renamedResourceForeground' },
 };
 
 /** Colors entries of the Files Changed view by what the commit did to them. */
