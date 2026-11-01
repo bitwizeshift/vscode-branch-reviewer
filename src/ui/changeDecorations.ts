@@ -13,6 +13,13 @@ const STYLES: Readonly<Record<ChangeKind, { badge: string; tooltip: string; colo
 	renamed: { badge: 'R', tooltip: 'Renamed in this commit', color: 'gitDecoration.renamedResourceForeground' },
 };
 
+/**
+ * The Explorer marks folders holding changes with a dot by propagating file
+ * decorations, but propagation is keyed by URI and the query marker on these
+ * entries keeps files from counting as children of their folders.
+ */
+const FOLDER_BADGE = '\u2022';
+
 /** Colors entries of the Files Changed view by what the commit did to them. */
 export class ChangeDecorations implements vscode.FileDecorationProvider, vscode.Disposable {
 	private readonly emitter = new vscode.EventEmitter<undefined>();
@@ -33,7 +40,7 @@ export class ChangeDecorations implements vscode.FileDecorationProvider, vscode.
 			return undefined;
 		}
 		const style = STYLES[kind];
-		const badge = this.changes.index.isChangedFile(path) ? style.badge : undefined;
+		const badge = this.changes.index.isChangedFile(path) ? style.badge : FOLDER_BADGE;
 		return new vscode.FileDecoration(badge, style.tooltip, new vscode.ThemeColor(style.color));
 	}
 
