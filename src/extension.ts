@@ -17,7 +17,7 @@ import { Review } from './core/review/reviewState';
 import { ChangeDecorations } from './ui/changeDecorations';
 import { CommitContentProvider } from './ui/commitContentProvider';
 import { FilesItem, FilesTreeProvider } from './ui/filesTreeProvider';
-import { GutterDecorator } from './ui/gutterDecorator';
+import { ReviewQuickDiff } from './ui/reviewQuickDiff';
 import { ReviewViewProvider } from './ui/reviewViewProvider';
 
 /** Exposed for the integration tests, which drive the same controller as the panel. */
@@ -54,7 +54,6 @@ async function wire(
 	runner: NodeGitRunner,
 ): Promise<BranchReviewerApi> {
 	const root = vscode.Uri.file(paths.root);
-	const media = vscode.Uri.joinPath(context.extensionUri, 'media');
 	const git = new GitRepository(runner, new NodeTextFiles(), paths);
 	const inspector = new GitInspector(runner);
 	const message = new CommitMessageDocument(vscode.Uri.file(path.join(paths.reviewerDir, 'COMMIT_EDITMSG')), logger);
@@ -87,7 +86,7 @@ async function wire(
 		content,
 		vscode.workspace.registerTextDocumentContentProvider(CommitContentProvider.scheme, content),
 		changes.onDidChange(() => content.refresh()),
-		new GutterDecorator(changes, inspector, root, media, logger),
+		new ReviewQuickDiff(changes, root),
 		controller.onDidChange(() => void setContext('branchReviewer.reviewing', controller.review !== undefined)),
 		vscode.commands.registerCommand('branchReviewer.refresh', async () => {
 			await controller.refresh();

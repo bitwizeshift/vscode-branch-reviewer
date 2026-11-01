@@ -253,8 +253,4 @@ export class GitInspector extends GitCommands implements CommitInspector {
 		const result = await this.exec(['show', `${rev}:${file}`]);
 		return result.code === 0 ? result.stdout : undefined;
 	}
-
-	async patch(sha: string, file: string): Promise<string> {
-		return this.text(['show', '--format=', '--no-color', '--no-ext-diff', '-U0', sha, '--', file]);
-	}
 }

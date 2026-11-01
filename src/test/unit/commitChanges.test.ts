@@ -29,7 +29,6 @@ class MockInspector implements CommitInspector {
 	}
 	async parent() { return undefined; }
 	async show() { return undefined; }
-	async patch() { return ''; }
 }
 
 const review = (phase: Review['phase']): Review => ({

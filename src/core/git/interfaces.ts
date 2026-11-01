@@ -47,6 +47,4 @@ export interface CommitInspector {
 	changedFiles(sha: string): Promise<ChangedFile[]>;
 	parent(sha: string): Promise<string | undefined>;
 	show(rev: string, path: string): Promise<string | undefined>;
-	/** Zero-context patch of `path` as changed by `sha`. */
-	patch(sha: string, path: string): Promise<string>;
 }
