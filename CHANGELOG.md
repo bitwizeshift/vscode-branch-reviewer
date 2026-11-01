@@ -4,6 +4,13 @@ All notable changes to the "branch-reviewer" extension will be documented in thi
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [0.0.4]
+
+- The autostash question no longer disables the review's buttons while
+  it waits. A question that hid itself in the notification center
+  previously left Resume and every other action unusable; asking again
+  now works, and late answers to superseded questions are ignored.
+
 ## [0.0.3]
 
 - Editors compare files the reviewed commit changed against its parent
