@@ -4,6 +4,10 @@
   "description": "Review local branch history one commit at a time",
   "version": "0.0.2",
   "publisher": "bitwizeshift",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bitwizeshift/vscode-branch-reviewer.git"
+  },
   "engines": {
     "vscode": "^1.139.0"
   },
