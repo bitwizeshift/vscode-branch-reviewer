@@ -22,11 +22,13 @@ const join = (directory: string, name: string) => directory ? `${directory}/${na
 /** Change kinds of a commit, indexed for per-folder lookups. */
 export class ChangeIndex {
 	private readonly files = new Map<string, ChangeKind>();
+	private readonly origins = new Map<string, string>();
 	private readonly folders = new Map<string, Set<ChangeKind>>();
 
 	constructor(changes: readonly ChangedFile[]) {
 		for (const change of changes) {
 			this.files.set(change.path, change.kind);
+			this.origins.set(change.path, change.oldPath ?? change.path);
 			const segments = change.path.split('/');
 			for (let depth = 1; depth < segments.length; depth++) {
 				const folder = segments.slice(0, depth).join('/');
@@ -43,6 +45,11 @@ export class ChangeIndex {
 
 	isChangedFile(path: string): boolean {
 		return this.files.has(path);
+	}
+
+	/** Path a changed file had in the parent commit, following renames. */
+	originalPath(path: string): string | undefined {
+		return this.origins.get(path);
 	}
 
 	/** Kind of a file, or of a folder summarised from everything beneath it. */

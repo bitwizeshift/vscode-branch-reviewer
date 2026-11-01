@@ -21,6 +21,13 @@ describe('ChangeIndex', () => {
 		assert.equal(index.isChangedFile('src'), false);
 	});
 
+	test('maps changed files to their path in the parent commit', () => {
+		assert.equal(index.originalPath('src/lib/edited.ts'), 'src/lib/edited.ts');
+		assert.equal(index.originalPath('moved.ts'), 'was.ts');
+		assert.equal(index.originalPath('README.md'), undefined);
+		assert.equal(index.originalPath('src'), undefined);
+	});
+
 	test('summarises folders from everything beneath them', () => {
 		assert.equal(index.kindOf('assets'), 'added');
 		assert.equal(index.kindOf('docs'), 'deleted');
