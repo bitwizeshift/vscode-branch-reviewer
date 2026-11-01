@@ -62,6 +62,7 @@ async function wire(
 	const store = new MementoStore<Review>(context.workspaceState, `branchReviewer.review:${paths.gitDir}`);
 	const controller = new ReviewController({ git, message, prompt: new VsCodePrompt(), progress, logger, store });
 	const changes = new CommitChanges(controller, inspector, logger);
+	const content = new CommitContentProvider(inspector);
 
 	const reviewView = new ReviewViewProvider(controller, context.extensionUri, logger);
 	const files = new FilesTreeProvider(changes, root, message.uri);
@@ -83,7 +84,9 @@ async function wire(
 		progress, reviewView, files, filesView, watcher, changes,
 		vscode.window.registerWebviewViewProvider(ReviewViewProvider.viewId, reviewView),
 		vscode.window.registerFileDecorationProvider(new ChangeDecorations(changes, root)),
-		vscode.workspace.registerTextDocumentContentProvider(CommitContentProvider.scheme, new CommitContentProvider(inspector)),
+		content,
+		vscode.workspace.registerTextDocumentContentProvider(CommitContentProvider.scheme, content),
+		changes.onDidChange(() => content.refresh()),
 		new GutterDecorator(changes, inspector, root, media, logger),
 		controller.onDidChange(() => void setContext('branchReviewer.reviewing', controller.review !== undefined)),
 		vscode.commands.registerCommand('branchReviewer.refresh', async () => {
